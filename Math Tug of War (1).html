@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Math Tug of War</title>
+<meta name="claude:search" content="A two-team classroom math game where each correct answer pulls the rope toward your side. Players use two on-screen keypads to solve times tables, addition or subtraction.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#bfe6ff;--card:#fff;--ink:#14324a;--a:#1f5fd1;--b:#d6363f;--grass:#57b35c;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#10263a;--card:#1b374f;--ink:#eaf5ff;--grass:#2f7a44}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#10263a;--card:#1b374f;--ink:#eaf5ff;--grass:#2f7a44}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Baloo 2',system-ui,sans-serif;padding:10px;user-select:none}
+header{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:1.3rem;gap:8px}
+#time{font-size:1.8rem}
+main{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"f f" "a b";gap:10px;max-width:1200px;margin:8px auto}
+@media(min-width:760px){main{grid-template-columns:260px 1fr 260px;grid-template-areas:"a f b"}}
+#field{grid-area:f;align-self:center;width:100%}
+#rope{transition:transform .4s}
+.pad{background:var(--card);border-radius:18px;padding:8px;text-align:center;border-top:8px solid var(--c)}
+.q{font-size:1.8rem;font-weight:800;color:var(--c)}
+.in{font-size:1.5rem;min-height:2.4rem;border:2px dashed var(--c);border-radius:10px;margin:4px 0 8px}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+button,select{font:800 1.4rem 'Baloo 2',system-ui,sans-serif;border:0;border-radius:12px;min-height:50px;background:var(--bg);color:var(--ink);touch-action:manipulation;cursor:pointer}
+button:active{transform:scale(.93)}
+.go{background:var(--c);color:#fff}
+#over{position:fixed;inset:0;background:#000a;display:grid;place-items:center;padding:16px}
+#over[hidden]{display:none}
+#box{background:var(--card);border-radius:20px;padding:24px;text-align:center;display:grid;gap:12px;width:min(340px,100%)}
+#box h1{margin:0}
+#start{background:var(--a);color:#fff;min-height:56px}
+header{max-width:1200px;margin:0 auto;background:var(--card);border-radius:16px;padding:6px 18px;box-shadow:0 4px 14px #0002}
+#time{background:var(--ink);color:var(--card);border-radius:10px;padding:0 16px;font-variant-numeric:tabular-nums}
+header b{font-size:1.9rem;margin:0 6px}
+.pad{box-shadow:0 8px 24px #0002}
+#box{width:min(420px,100%);box-shadow:0 20px 60px #0006;max-height:100%;overflow:auto}
+fieldset{border:0;padding:0;margin:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+legend{font-weight:800;margin-bottom:6px}
+fieldset input{position:absolute;opacity:0}
+fieldset span{display:block;padding:10px 4px;border-radius:12px;border:2px solid var(--bg);font-weight:800;cursor:pointer}
+fieldset input:checked+span{background:var(--a);border-color:var(--a);color:#fff}
+fieldset input:focus-visible+span{outline:3px solid var(--ink)}
+.info{display:none}
+html{height:100%}
+body.mobile{height:100%;overflow:hidden;padding:6px}
+body.mobile header{display:none}
+body.mobile main{display:flex;flex-direction:column;height:100%;margin:0 auto;max-width:480px;gap:4px}
+body.mobile #field{flex:1;height:0;min-height:0}
+body.mobile #grass{display:none}
+body.mobile .pad{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;align-items:center;padding:6px}
+body.mobile .info{display:block;grid-column:1/-1;font-weight:800}
+body.mobile .q{font-size:1.5rem}
+body.mobile .in{margin:0}
+body.mobile .keys{grid-column:1/-1;grid-template-columns:repeat(6,1fr);gap:5px}
+body.mobile .keys button{min-height:44px}
+body.mobile #p0{transform:rotate(180deg)}
+</style>
+</head>
+<body>
+<header><span style="color:var(--a)">Boys <b id="sa">0</b></span><span id="time">2:00</span><span style="color:var(--b)"><b id="sb">0</b> Girls</span></header>
+<main>
+<section class="pad" style="--c:var(--a);grid-area:a" id="p0"></section>
+<svg id="field" viewBox="0 0 400 170" role="img" aria-label="Two teams pulling a rope">
+<g id="scene">
+<rect id="grass" y="140" width="400" height="30" rx="8" fill="var(--grass)"/>
+<path d="M200 20V165" stroke="var(--ink)" stroke-width="3" stroke-dasharray="8"/>
+<g id="rope"><path d="M45 100H355" stroke="#a9743c" stroke-width="6"/><path d="M200 100l-10 25h20z" fill="#ffb000"/></g>
+</g>
+</svg>
+<section class="pad" style="--c:var(--b);grid-area:b" id="p1"></section>
+</main>
+<div id="over"><div id="box">
+<h1 id="title">Math Tug of War</h1>
+<div id="msg">Answer correctly to pull the rope. Lead by 5 pulls to win.</div>
+<fieldset><legend>Operations</legend>
+<label><input type="checkbox" name="op" value="+" checked><span>Addition +</span></label>
+<label><input type="checkbox" name="op" value="−"><span>Subtraction −</span></label>
+<label><input type="checkbox" name="op" value="×"><span>Multiply ×</span></label>
+</fieldset>
+<fieldset><legend>Device</legend>
+<label><input type="radio" name="dev" value="mobile"><span>📱 Mobile</span></label>
+<label><input type="radio" name="dev" value="computer" checked><span>💻 Computer</span></label>
+</fieldset>
+<fieldset><legend>Time</legend>
+<label><input type="radio" name="min" value="1"><span>1 min</span></label>
+<label><input type="radio" name="min" value="2" checked><span>2 min</span></label>
+<label><input type="radio" name="min" value="3"><span>3 min</span></label>
+<label><input type="radio" name="min" value="5"><span>5 min</span></label>
+</fieldset>
+<button id="start">Start</button>
+</div></div>
+<script>
+const $=id=>document.getElementById(id);
+// little puller, facing the centre
+function kid(x,color,dir){
+  const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+  g.setAttribute('transform',`translate(${x} 0) scale(${dir} 1)`);
+  g.innerHTML=`<path d="M-2 112L-16 142M2 112L14 142" stroke="var(--ink)" stroke-width="7" stroke-linecap="round"/><path d="M0 112L-10 80" stroke="${color}" stroke-width="18" stroke-linecap="round"/><path d="M-7 88L14 100" stroke="#e8ae80" stroke-width="6" stroke-linecap="round"/><circle cx="-15" cy="62" r="12" fill="#e8ae80"/><path d="M-27 60a12 12 0 0 1 24 0z" fill="var(--ink)"/>`;
+  $('rope').appendChild(g);
+}
+kid(70,'var(--a)',1);kid(120,'var(--a)',1);kid(280,'var(--b)',-1);kid(330,'var(--b)',-1);
+
+let teams,pos,left,timer,ops,live=false;
+const picked=n=>[...document.querySelectorAll(`[name=${n}]:checked`)].map(e=>e.value);
+document.querySelectorAll('[name=min]').forEach(r=>r.onchange=()=>$('time').textContent=r.value+':00');
+function layout(){
+  const m=picked('dev')[0]==='mobile';
+  document.body.classList.toggle('mobile',m);
+  $('field').setAttribute('viewBox',m?'0 0 170 400':'0 0 400 170');
+  $('scene').setAttribute('transform',m?'translate(170 0) rotate(90)':'');
+}
+document.querySelectorAll('[name=dev]').forEach(r=>r.onchange=layout);
+if(innerWidth<760){document.querySelector('[value=mobile]').checked=true;layout();}
+// keep at least one operation selected
+document.querySelectorAll('[name=op]').forEach(c=>c.onchange=()=>{if(!picked('op').length)c.checked=true});
+const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function ask(i){
+  const op=ops[rand(0,ops.length-1)];
+  let x=rand(1,10),y=rand(1,10);
+  if(op==='−'&&y>x)[x,y]=[y,x];
+  const t=teams[i];
+  t.ans=op==='×'?x*y:op==='+'?x+y:x-y;
+  t.text=`${x} ${op} ${y} = ?`;t.typed='';draw(i);
+}
+function draw(i){
+  const p=$('p'+i);
+  p.querySelector('.q').textContent=teams[i].text;
+  p.querySelector('.in').textContent=teams[i].typed;
+  $(i?'sb':'sa').textContent=teams[i].score;
+  p.querySelector('.info').textContent=`${i?'Girls':'Boys'}: ${teams[i].score}   ⏱ ${$('time').textContent}`;
+}
+function press(i,k){
+  if(!live)return;
+  const t=teams[i];
+  if(k==='✕')t.typed='';
+  else if(k==='✓'){
+    if(t.typed==='')return;
+    if(+t.typed===t.ans){
+      t.score++;pos+=i?1:-1;move();ask(i);
+      if(Math.abs(pos)>=5)end();
+      return;
+    }
+    t.typed='';draw(i);
+    $('p'+i).animate([{translate:'-8px'},{translate:'8px'},{translate:'0px'}],250);
+    return;
+  }else if(t.typed.length<3)t.typed+=k;
+  draw(i);
+}
+for(let i=0;i<2;i++){
+  $('p'+i).innerHTML='<div class="info"></div><div class="q">?</div><div class="in"></div><div class="keys"></div>';
+  ['1','2','3','4','5','6','7','8','9','✕','0','✓'].forEach(k=>{
+    const b=document.createElement('button');
+    b.textContent=k;
+    if(k==='✓')b.className='go';
+    b.onpointerdown=()=>press(i,k);
+    b.onclick=e=>{if(e.detail===0)press(i,k)};
+    $('p'+i).lastChild.appendChild(b);
+  });
+}
+const move=()=>$('rope').style.transform=`translateX(${pos*16}px)`;
+const clock=()=>{$('time').textContent=`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;draw(0);draw(1);};
+function end(){
+  live=false;clearInterval(timer);
+  $('title').textContent=pos<0?'Boys win! 🏆':pos>0?'Girls win! 🏆':'It’s a draw 🤝';
+  $('msg').textContent=`Final score: Boys ${teams[0].score}, Girls ${teams[1].score}`;
+  setTimeout(()=>$('over').hidden=false,500);
+}
+$('start').onclick=()=>{
+  clearInterval(timer);
+  ops=picked('op');pos=0;left=picked('min')[0]*60;live=true;
+  teams=[{score:0},{score:0}];
+  ask(0);ask(1);move();clock();$('over').hidden=true;
+  timer=setInterval(()=>{left--;clock();if(left<=0)end()},1000);
+};
+</script>
+</body>
+</html>
